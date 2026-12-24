@@ -1,0 +1,34 @@
+name: Upload to YouTube
+
+on:
+  schedule:
+    - cron: "0 5 * * *"
+    - cron: "0 14 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install
+        run: pip install google-api-python-client google-auth
+      - name: Upload next video
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+        run: python upload.py
+      - name: Save progress
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add uploaded.json
+          git diff --cached --quiet || git commit -m "update uploaded.json"
+          git push
